@@ -1,0 +1,8 @@
+# 微信开发者工具的本机设置
+project.private.config.json
+
+# 本机与服务器运行时数据
+server/.data/
+
+# macOS 元数据
+.DS_Store

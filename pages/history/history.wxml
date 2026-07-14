@@ -1,0 +1,13 @@
+<view class="page">
+  <view class="intro card">
+    <view class="intro-title">已保存日报</view>
+    <view class="intro-text">日报保存在你的服务器，可随时复制历史汇总。</view>
+  </view>
+  <view wx:if="{{noServer}}" class="empty card">请先在 utils/config.js 中配置服务器域名。</view>
+  <view wx:elif="{{!loading && !reports.length}}" class="empty card">还没有已保存的日报。</view>
+  <view wx:for="{{reports}}" wx:key="id" class="report card">
+    <view class="report-date">{{item.date}}</view>
+    <view class="report-total">今日 {{item.totals.today}} 万 · 本月 {{item.totals.month}} 万</view>
+    <button class="button-secondary copy" data-summary="{{item.summary}}" bindtap="copyReport">复制这份汇总</button>
+  </view>
+</view>

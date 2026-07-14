@@ -1,0 +1,22 @@
+{
+  "pages": [
+    "pages/report/report",
+    "pages/history/history"
+  ],
+  "window": {
+    "navigationBarTitleText": "销售日报汇总",
+    "navigationBarBackgroundColor": "#0b5fff",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fb"
+  },
+  "tabBar": {
+    "color": "#8a94a6",
+    "selectedColor": "#0b5fff",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/report/report", "text": "生成汇总" },
+      { "pagePath": "pages/history/history", "text": "历史日报" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json"
+}
