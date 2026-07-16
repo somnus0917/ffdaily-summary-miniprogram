@@ -34,6 +34,36 @@ function dictionaryForDate(date, versions) {
   return matched ? matched.dictionary : DEFAULT_DICTIONARY
 }
 
+function hasValue(value) {
+  return value !== undefined && value !== null && value !== ''
+}
+
+function mergeSections(dictionary, ...sources) {
+  const values = {}
+  sources.forEach((sections) => {
+    ;(sections || []).forEach((business) => {
+      ;(business.fields || []).forEach((field) => {
+        const key = `${business.id}:${field.id}`
+        values[key] = values[key] || {}
+        if (hasValue(field.today)) values[key].today = field.today
+        if (hasValue(field.month)) values[key].month = field.month
+      })
+    })
+  })
+  const source = normalizeDictionary(dictionary).map((business) => ({
+    id: business.id,
+    fields: business.fields.map((field) => ({ id: field.id, ...(values[`${business.id}:${field.id}`] || {}) }))
+  }))
+  return buildSections(dictionary, source)
+}
+
+function hasDraft(date) {
+  const drafts = wx.getStorageSync(DRAFTS_KEY) || {}
+  return Array.isArray(drafts[date]) && drafts[date].some((business) =>
+    (business.fields || []).some((field) => hasValue(field.today) || hasValue(field.month))
+  )
+}
+
 Page({
   data: {
     date: reportDate(),
@@ -44,6 +74,9 @@ Page({
     totalToday: '0',
     totalMonth: '0',
     submitting: false,
+    saveState: 'save',
+    saveLabel: '保存',
+    revision: 0,
     dictionaryOpen: false,
     editingDictionary: [],
     newBusinessName: '',
@@ -53,19 +86,29 @@ Page({
   onLoad() {
     const latestDictionary = normalizeDictionary(wx.getStorageSync(DICTIONARY_KEY) || DEFAULT_DICTIONARY)
     this.setData({ latestDictionary })
+    if (hasDraft(this.data.date)) this.scheduleAutoSave()
     this.loadLatestDictionary()
+  },
+
+  onHide() {
+    this.flushAutoSave()
+  },
+
+  onUnload() {
+    this.flushAutoSave()
   },
 
   onDateChange(event) {
     const date = event.detail.value
-    this.setData({ date, summary: '' })
+    this.setData({ date, summary: '', saveState: 'save', saveLabel: '保存' })
     this.setActiveDictionary(this.data.latestDictionary, date)
+    this.loadSavedReport(date)
   },
 
   setActiveDictionary(dictionary, date, saveLocal = false) {
     const normalized = normalizeDictionary(dictionary)
     const drafts = wx.getStorageSync(DRAFTS_KEY) || {}
-    const sections = buildSections(normalized, drafts[date] || [])
+    const sections = mergeSections(normalized, drafts[date] || [])
     this.setData({ dictionary: normalized, sections, summary: '' })
     if (saveLocal) wx.setStorageSync(DICTIONARY_KEY, normalized)
   },
@@ -82,8 +125,49 @@ Page({
           this.setData({ latestDictionary })
           this.setActiveDictionary(latestDictionary, this.data.date)
         }
+        this.loadSavedReport(this.data.date)
+      },
+      fail: () => this.loadSavedReport(this.data.date)
+    })
+  },
+
+  loadSavedReport(date) {
+    wx.request({
+      url: `${API_BASE_URL}/api/reports?date=${date}`,
+      success: (response) => {
+        const report = response.data && response.data.item
+        if (!report || this.data.date !== date) return
+        const drafts = wx.getStorageSync(DRAFTS_KEY) || {}
+        const sections = mergeSections(this.data.latestDictionary, report.sections, drafts[date] || [])
+        const draftPending = hasDraft(date)
+        const isSaving = this.data.submitting
+        this.setData({
+          sections,
+          summary: draftPending ? '' : report.summary,
+          totalToday: draftPending ? '0' : report.totals.today,
+          totalMonth: draftPending ? '0' : report.totals.month,
+          saveState: isSaving ? 'saving' : (draftPending ? 'save' : 'saved'),
+          saveLabel: isSaving ? '保存中' : (draftPending ? '保存' : '已保存')
+        })
+        if (draftPending) this.scheduleAutoSave()
       }
     })
+  },
+
+  scheduleAutoSave() {
+    if (this.autoSaveTimer) clearTimeout(this.autoSaveTimer)
+    this.autoSaveTimer = setTimeout(() => {
+      this.autoSaveTimer = null
+      this.saveReport()
+    }, 1500)
+  },
+
+  flushAutoSave() {
+    if (this.autoSaveTimer) {
+      clearTimeout(this.autoSaveTimer)
+      this.autoSaveTimer = null
+    }
+    if (this.data.saveState === 'save') this.saveReport()
   },
 
   saveDraft(sections) {
@@ -94,8 +178,16 @@ Page({
 
   refreshSections(sections) {
     const refreshed = buildSections(this.data.dictionary, sections)
-    this.setData({ sections: refreshed, summary: '' })
+    const isSaving = this.data.saveState === 'saving'
+    this.setData({
+      sections: refreshed,
+      summary: '',
+      saveState: isSaving ? 'saving' : 'save',
+      saveLabel: isSaving ? '保存中' : '保存',
+      revision: this.data.revision + 1
+    })
     this.saveDraft(refreshed)
+    this.scheduleAutoSave()
   },
 
   onAmountInput(event) {
@@ -208,15 +300,65 @@ Page({
   },
 
   saveReport() {
-    if (!this.data.summary) this.generate()
     if (this.data.submitting) return
-    this.setData({ submitting: true })
+    if (this.autoSaveTimer) {
+      clearTimeout(this.autoSaveTimer)
+      this.autoSaveTimer = null
+    }
+    const savingDate = this.data.date
+    const savingRevision = this.data.revision
+    const savingSections = deepClone(this.data.sections)
+    const generated = createSummary(savingDate, savingSections)
+    const payload = {
+      date: savingDate,
+      sections: savingSections,
+      dictionarySnapshot: this.data.dictionary,
+      summary: generated.text,
+      totals: generated.totals
+    }
+    this.setData({
+      submitting: true,
+      saveState: 'saving',
+      saveLabel: '保存中',
+      summary: '',
+      totalToday: '0',
+      totalMonth: '0'
+    })
     wx.request({
       url: `${API_BASE_URL}/api/reports`,
       method: 'POST',
-      data: { date: this.data.date, sections: this.data.sections, dictionarySnapshot: this.data.dictionary, summary: this.data.summary, totals: { today: this.data.totalToday, month: this.data.totalMonth } },
-      success: () => wx.showToast({ title: '日报已保存' }),
-      fail: () => wx.showToast({ title: '保存失败，请检查网络', icon: 'none' }),
+      data: payload,
+      success: (response) => {
+        const report = response.data && response.data.item
+        if (response.statusCode < 200 || response.statusCode >= 300 || !report) {
+          if (this.data.date === savingDate) this.setData({ saveState: 'save', saveLabel: '保存' })
+          return wx.showToast({ title: '保存失败，请重试', icon: 'none' })
+        }
+        const drafts = wx.getStorageSync(DRAFTS_KEY) || {}
+        const changedWhileSaving = this.data.date === savingDate && this.data.revision !== savingRevision
+        if (!changedWhileSaving) {
+          delete drafts[savingDate]
+          wx.setStorageSync(DRAFTS_KEY, drafts)
+        }
+        if (this.data.date !== savingDate) return
+        if (changedWhileSaving) {
+          this.setData({ saveState: 'save', saveLabel: '保存' })
+          this.scheduleAutoSave()
+          return
+        }
+        this.setData({
+          sections: mergeSections(this.data.dictionary, report.sections),
+          summary: '',
+          totalToday: '0',
+          totalMonth: '0',
+          saveState: 'saved',
+          saveLabel: '已保存'
+        })
+      },
+      fail: () => {
+        if (this.data.date === savingDate) this.setData({ saveState: 'save', saveLabel: '保存' })
+        wx.showToast({ title: '保存失败，请检查网络', icon: 'none' })
+      },
       complete: () => this.setData({ submitting: false })
     })
   }

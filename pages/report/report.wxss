@@ -1,10 +1,13 @@
 .page { padding: 24rpx 24rpx 54rpx; }
 .hero { padding: 30rpx; border-radius: 24rpx; color: #fff; background: linear-gradient(135deg, #094cbd 0%, #0b69f1 66%, #3288ff 100%); box-shadow: 0 18rpx 38rpx rgba(11, 95, 255, .20); }
 .hero-top, .business-head, .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.hero-actions { display: flex; gap: 12rpx; align-items: center; }
 .eyebrow { opacity: .7; font-size: 20rpx; letter-spacing: 2.4rpx; }
 .title { margin-top: 8rpx; font-size: 46rpx; font-weight: 700; letter-spacing: .5rpx; }
 .dictionary-button { margin: 0; padding: 0 18rpx; height: 58rpx; line-height: 58rpx; border-radius: 12rpx; border: 1rpx solid rgba(255,255,255,.4); background: rgba(255,255,255,.15); color: #fff; font-size: 24rpx; }
-.dictionary-button::after, .add-field::after { border: none; }
+.hero-save-button { margin: 0; padding: 0 18rpx; height: 58rpx; line-height: 58rpx; border-radius: 12rpx; border: 1rpx solid rgba(255,255,255,.45); background: #fff; color: #0b5fff; font-size: 24rpx; font-weight: 600; }
+.hero-save-button-disabled, .hero-save-button[disabled] { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.22); color: rgba(255,255,255,.72); }
+.dictionary-button::after, .hero-save-button::after, .add-field::after { border: none; }
 .date-picker { display: flex; justify-content: space-between; align-items: center; margin-top: 28rpx; padding: 18rpx 20rpx; border-radius: 14rpx; background: rgba(255,255,255,.14); font-size: 26rpx; }
 .hint { display: flex; align-items: center; margin: 20rpx 6rpx 24rpx; color: #7b879d; font-size: 23rpx; }
 .hint-dot { width: 10rpx; height: 10rpx; border-radius: 50%; margin-right: 10rpx; background: #18b77c; }
@@ -28,6 +31,7 @@
 .summary-text { display: block; padding: 28rpx; color: #344054; font-size: 26rpx; line-height: 1.72; white-space: pre-wrap; }
 .actions { display: flex; gap: 16rpx; padding: 0 28rpx 28rpx; }
 .action { flex: 1; margin: 0; height: 82rpx; line-height: 82rpx; }
+.copy-action { flex: 1; }
 .modal-mask { position: fixed; z-index: 10; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; background: rgba(13,25,45,.5); }
 .dictionary-sheet { width: 100%; max-height: 82vh; padding: 30rpx 28rpx calc(30rpx + env(safe-area-inset-bottom)); border-radius: 28rpx 28rpx 0 0; background: #fff; box-sizing: border-box; }
 .sheet-title { color: #18253a; font-size: 36rpx; font-weight: 700; }

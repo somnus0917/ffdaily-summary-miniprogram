@@ -5,14 +5,17 @@
         <view class="eyebrow">FANFEI · DAILY SALES</view>
         <view class="title">销售日报</view>
       </view>
-      <button class="dictionary-button" bindtap="openDictionary">管理字段</button>
+      <view class="hero-actions">
+        <button class="hero-save-button {{saveState !== 'save' ? 'hero-save-button-disabled' : ''}}" bindtap="saveReport" disabled="{{saveState !== 'save'}}" loading="{{saveState === 'saving'}}">{{saveLabel}}</button>
+        <button class="dictionary-button" bindtap="openDictionary">管理字段</button>
+      </view>
     </view>
     <picker mode="date" value="{{date}}" bindchange="onDateChange">
       <view class="date-picker"><text>汇总日期</text><text>{{date}}　›</text></view>
     </picker>
   </view>
 
-  <view class="hint"><text class="hint-dot"></text>金额单位：万元　·　字段设置会自动保存，明天打开仍可继续填写</view>
+  <view class="hint"><text class="hint-dot"></text>金额单位：万元　·　停止输入后自动保存，保存成功后其他设备可查看</view>
 
   <view wx:for="{{sections}}" wx:key="id" class="business-card">
     <view class="business-head">
@@ -42,8 +45,7 @@
     </view>
     <text class="summary-text" selectable="true">{{summary}}</text>
     <view class="actions">
-      <button class="button-secondary action" bindtap="saveReport" loading="{{submitting}}">保存日报</button>
-      <button class="button-primary action" bindtap="copySummary">复制汇总</button>
+      <button class="button-primary action copy-action" bindtap="copySummary">复制汇总</button>
     </view>
   </view>
 
