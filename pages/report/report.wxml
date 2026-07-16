@@ -49,15 +49,22 @@
 
   <view wx:if="{{dictionaryOpen}}" class="modal-mask" bindtap="closeDictionary">
     <view class="dictionary-sheet" catchtap="noop">
-      <view class="sheet-head"><view><view class="sheet-title">管理统计字段</view><view class="sheet-desc">新增、改名或删除后，后续日报将使用新字段。</view></view><text class="close" bindtap="closeDictionary">×</text></view>
+      <view class="sheet-head"><view><view class="sheet-title">管理业务与字段</view><view class="sheet-desc">设置用于新日报；已保存的历史日报始终保留当时字段与金额。</view></view><text class="close" bindtap="closeDictionary">×</text></view>
       <scroll-view class="dictionary-list" scroll-y="true">
         <view wx:for="{{editingDictionary}}" wx:key="id" class="dictionary-business">
-          <view class="dictionary-business-name">{{item.name}}</view>
+          <view class="dictionary-business-head">
+            <input class="business-name-input" value="{{item.name}}" data-business="{{index}}" bindinput="onBusinessNameInput" />
+            <text class="delete" data-business="{{index}}" bindtap="deleteBusiness">删除业务</text>
+          </view>
           <view wx:for="{{item.fields}}" wx:for-item="field" wx:for-index="fieldIndex" wx:key="id" class="dictionary-row">
             <input value="{{field.name}}" placeholder="例如：京东" data-business="{{index}}" data-field="{{fieldIndex}}" bindinput="onDictionaryNameInput" />
             <text class="delete" data-business="{{index}}" data-field="{{fieldIndex}}" bindtap="deleteField">删除</text>
           </view>
           <button class="add-field" data-business="{{index}}" bindtap="addField">+ 新增字段</button>
+        </view>
+        <view class="new-business">
+          <input value="{{newBusinessName}}" placeholder="输入新业务名称，例如：家电业务" bindinput="onNewBusinessInput" />
+          <button bindtap="addBusiness">新增业务</button>
         </view>
       </scroll-view>
       <button class="button-primary save-dictionary" bindtap="saveDictionary">保存字段设置</button>

@@ -35,9 +35,14 @@
 .close { padding: 0 8rpx; color: #7b879d; font-size: 52rpx; line-height: .8; }
 .dictionary-list { max-height: 55vh; margin-top: 22rpx; }
 .dictionary-business { margin-bottom: 18rpx; padding: 22rpx; border-radius: 16rpx; background: #f6f8fc; }
-.dictionary-business-name { margin-bottom: 14rpx; color: #172b4d; font-size: 28rpx; font-weight: 700; }
+.dictionary-business-head { display: flex; align-items: center; gap: 16rpx; margin-bottom: 14rpx; }
+.business-name-input { flex: 1; min-width: 0; height: 50rpx; color: #172b4d; font-size: 28rpx; font-weight: 700; }
 .dictionary-row { display: flex; align-items: center; gap: 18rpx; margin-top: 10rpx; padding: 0 14rpx; border-radius: 10rpx; background: #fff; }
 .dictionary-row input { flex: 1; min-width: 0; height: 66rpx; font-size: 27rpx; }
 .delete { color: #dc4c4c; font-size: 24rpx; }
 .add-field { display: inline-block; margin: 16rpx 0 0; padding: 0; background: transparent; color: #0b5fff; font-size: 25rpx; }
+.new-business { display: flex; gap: 14rpx; padding: 18rpx; border: 2rpx dashed #c9d8f4; border-radius: 16rpx; }
+.new-business input { flex: 1; min-width: 0; height: 66rpx; font-size: 26rpx; }
+.new-business button { flex: none; margin: 0; padding: 0 18rpx; height: 66rpx; line-height: 66rpx; border-radius: 10rpx; background: #eaf2ff; color: #0b5fff; font-size: 24rpx; }
+.new-business button::after { border: none; }
 .save-dictionary { height: 88rpx; margin-top: 18rpx; line-height: 88rpx; }

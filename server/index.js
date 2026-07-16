@@ -26,6 +26,14 @@ function writeSettings(settings) {
   fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2))
 }
 
+function dictionaryForDate(settings, date) {
+  const versions = Array.isArray(settings.dictionaryVersions) ? settings.dictionaryVersions : []
+  const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '9999-12-31'
+  const matched = versions.filter((item) => item && item.effectiveFrom <= targetDate && Array.isArray(item.dictionary))
+    .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0]
+  return matched ? matched.dictionary : (settings.dictionary || null)
+}
+
 function send(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
   response.end(JSON.stringify(body))
@@ -41,8 +49,10 @@ const server = http.createServer((request, response) => {
   if (request.method === 'GET' && request.url === '/api/reports') {
     return send(response, 200, { items: readReports().sort((a, b) => b.date.localeCompare(a.date)) })
   }
-  if (request.method === 'GET' && request.url === '/api/settings/dictionary') {
-    return send(response, 200, { dictionary: readSettings().dictionary || null })
+  if (request.method === 'GET' && request.url.startsWith('/api/settings/dictionary')) {
+    const requestUrl = new URL(request.url, 'http://localhost')
+    const settings = readSettings()
+    return send(response, 200, { dictionary: dictionaryForDate(settings, requestUrl.searchParams.get('date')) })
   }
   if (request.method === 'PUT' && request.url === '/api/settings/dictionary') {
     let raw = ''
@@ -50,8 +60,14 @@ const server = http.createServer((request, response) => {
     request.on('end', () => {
       try {
         const payload = JSON.parse(raw)
-        if (!Array.isArray(payload.dictionary)) return send(response, 400, { error: '字段字典格式不正确' })
+        if (!Array.isArray(payload.dictionary) || !/^\d{4}-\d{2}-\d{2}$/.test(payload.effectiveFrom || '')) return send(response, 400, { error: '字段字典格式不正确' })
         const settings = readSettings()
+        if (!Array.isArray(settings.dictionaryVersions) || !settings.dictionaryVersions.length) {
+          settings.dictionaryVersions = [{ effectiveFrom: '0000-01-01', dictionary: settings.dictionary || payload.previousDictionary || [] }]
+        }
+        settings.dictionaryVersions = settings.dictionaryVersions.filter((item) => item.effectiveFrom !== payload.effectiveFrom)
+        settings.dictionaryVersions.push({ effectiveFrom: payload.effectiveFrom, dictionary: payload.dictionary })
+        settings.dictionaryVersions.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
         settings.dictionary = payload.dictionary
         writeSettings(settings)
         return send(response, 200, { dictionary: settings.dictionary })
